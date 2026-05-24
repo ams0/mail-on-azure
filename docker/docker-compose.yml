@@ -30,10 +30,20 @@ services:
       IMAP_AUTH_PORT: "993"
       IMAP_AUTH_TLS: "true"
       # Pre-fill the default outgoing SMTP server so users don't have to.
+      # NOTE: DEFAULT_SMTP_TLS must be the literal string "starttls" for port
+      # 587 — Cypht maps boolean true / the string "true" to *implicit* TLS
+      # (port-465 mode), which fails on a STARTTLS-only port with "Failed to
+      # authenticate to the SMTP server".
       DEFAULT_SMTP_SERVER: mail.letsclaude.com
       DEFAULT_SMTP_PORT: "587"
-      DEFAULT_SMTP_TLS: "true"
+      DEFAULT_SMTP_TLS: "starttls"
       DEFAULT_SMTP_NAME: Stalwart
+      # If a user has no compose profile, Cypht synthesizes the From address
+      # as "<smtp_user>@<DEFAULT_EMAIL_DOMAIN>". Without this env, Cypht falls
+      # back to HTTP_HOST, which is "webmail.letsclaude.com:8443" behind Caddy
+      # — that colon makes the address invalid and Stalwart silently rejects
+      # MAIL FROM, which Cypht reports as "RCPT command failed".
+      DEFAULT_EMAIL_DOMAIN: letsclaude.com
       SINGLE_SERVER_MODE: "true"
       CYPHT_DEFAULT_SETTING_HM_DEFAULT_PAGE: message_list
       CYPHT_VERSION: dev

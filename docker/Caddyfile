@@ -1,0 +1,23 @@
+{
+	email admin@letsclaude.com
+	admin off
+}
+
+# HTTP/80 is used for ACME http-01 challenges and for redirecting any plain
+# HTTP request to the proper HTTPS URL on port 8443.
+http://webmail.letsclaude.com {
+	redir https://webmail.letsclaude.com:8443{uri} permanent
+}
+
+# Public webmail. Caddy issues + renews its own Let's Encrypt cert via
+# http-01 (Stalwart no longer holds port 80). Cypht listens on the host
+# loopback on 127.0.0.1:8088 (published by the cypht container).
+https://webmail.letsclaude.com:8443 {
+	reverse_proxy 127.0.0.1:8088 {
+		# Preserve the original Host (with port) so Cypht's CSRF origin check
+		# sees the same host:port in HTTP_HOST as in the browser's Origin/Referer.
+		header_up Host {http.request.host}:{http.request.port}
+		header_up X-Forwarded-Proto https
+		header_up X-Forwarded-Host {http.request.host}:{http.request.port}
+	}
+}

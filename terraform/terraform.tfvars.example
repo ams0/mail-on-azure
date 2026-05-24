@@ -1,0 +1,28 @@
+# Copy to terraform.tfvars and fill in.
+
+# --- Domain ---
+admin_email   = "admin@letsclaude.com"
+# domain        = "letsclaude.com"        # default
+# mail_hostname = "mail.letsclaude.com"   # default
+# location      = "swedencentral"         # default
+
+# --- SSH ---
+# Paste your full public key (e.g. `cat ~/.ssh/id_ed25519.pub`).
+ssh_public_key   = "ssh-ed25519 AAAA... your-key-here"
+# ssh_allowed_cidr = "0.0.0.0/0"          # default — tighten after first boot
+
+# --- Storage ---
+# Must be globally unique, 3-24 chars, lowercase alphanumerics only.
+storage_account_name = "stmail<your-suffix>01"
+# blob_container     = "stalwart-mail"    # default
+
+# --- Brevo smart host ---
+# Get these from https://app.brevo.com/  →  SMTP & API  →  SMTP tab.
+# brevo_smtp_user is the email shown there; brevo_smtp_password is the SMTP key
+# (NOT your Brevo account password).
+brevo_smtp_user     = "your-account@example.com"
+brevo_smtp_password = "xkeysib-replace-me"
+
+# --- Stalwart admin ---
+# Initial password for the 'admin' web user. Change it immediately on first login.
+stalwart_admin_password = "change-me-please-long-random-string"

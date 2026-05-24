@@ -1,0 +1,45 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /opt/mail-stack/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - cypht
+
+  cypht:
+    image: cypht/cypht:latest
+    container_name: cypht
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - cypht_users:/var/lib/hm3/users
+      - cypht_attachments:/var/lib/hm3/attachments
+    environment:
+      DB_DRIVER: sqlite
+      DB_CONNECTION_TYPE: socket
+      # Authenticate users directly against Stalwart's IMAP instead of Cypht's
+      # own user database. The login form's username/password is the IMAP login.
+      AUTH_TYPE: IMAP
+      IMAP_AUTH_SERVER: mail.letsclaude.com
+      IMAP_AUTH_PORT: "993"
+      IMAP_AUTH_TLS: "true"
+      # Pre-fill the default outgoing SMTP server so users don't have to.
+      DEFAULT_SMTP_SERVER: mail.letsclaude.com
+      DEFAULT_SMTP_PORT: "587"
+      DEFAULT_SMTP_TLS: "true"
+      DEFAULT_SMTP_NAME: Stalwart
+      SINGLE_SERVER_MODE: "true"
+      CYPHT_DEFAULT_SETTING_HM_DEFAULT_PAGE: message_list
+      CYPHT_VERSION: dev
+
+volumes:
+  caddy_data:
+  caddy_config:
+  cypht_users:
+  cypht_attachments:

@@ -1,0 +1,22 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Local tfvars (the example file is committed)
+terraform.tfvars
+!terraform.tfvars.example
+
+# OS / editor
+.DS_Store
+*.swp
+*.bak
+
+# Tooling
+.playwright-mcp/
+.claude/
+tasks/
+*.log

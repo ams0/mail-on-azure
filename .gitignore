@@ -10,6 +10,10 @@ crash.*.log
 terraform.tfvars
 !terraform.tfvars.example
 
+# Local secrets/config (the example file is committed)
+config.env
+!config.env.example
+
 # OS / editor
 .DS_Store
 *.swp

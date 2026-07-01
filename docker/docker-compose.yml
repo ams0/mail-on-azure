@@ -1,9 +1,20 @@
+# Hostnames/secrets come from /opt/mail-stack/.env (rendered by setup.sh from
+# config.env): MAIL_HOSTNAME, WEBMAIL_HOSTNAME, DOMAIN, ACME_EMAIL, CF_API_TOKEN.
 services:
   caddy:
-    image: caddy:2-alpine
+    # Built locally so the Cloudflare DNS plugin is compiled in (needed for
+    # ACME DNS-01). See docker/Dockerfile.
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mail-on-azure/caddy-cloudflare:latest
     container_name: caddy
     restart: unless-stopped
     network_mode: host
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL}
+      WEBMAIL_HOSTNAME: ${WEBMAIL_HOSTNAME}
+      CF_API_TOKEN: ${CF_API_TOKEN}
     volumes:
       - /opt/mail-stack/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -26,7 +37,7 @@ services:
       # Authenticate users directly against Stalwart's IMAP instead of Cypht's
       # own user database. The login form's username/password is the IMAP login.
       AUTH_TYPE: IMAP
-      IMAP_AUTH_SERVER: mail.letsclaude.com
+      IMAP_AUTH_SERVER: ${MAIL_HOSTNAME}
       IMAP_AUTH_PORT: "993"
       IMAP_AUTH_TLS: "true"
       # Pre-fill the default outgoing SMTP server so users don't have to.
@@ -34,16 +45,16 @@ services:
       # 587 — Cypht maps boolean true / the string "true" to *implicit* TLS
       # (port-465 mode), which fails on a STARTTLS-only port with "Failed to
       # authenticate to the SMTP server".
-      DEFAULT_SMTP_SERVER: mail.letsclaude.com
+      DEFAULT_SMTP_SERVER: ${MAIL_HOSTNAME}
       DEFAULT_SMTP_PORT: "587"
       DEFAULT_SMTP_TLS: "starttls"
       DEFAULT_SMTP_NAME: Stalwart
       # If a user has no compose profile, Cypht synthesizes the From address
       # as "<smtp_user>@<DEFAULT_EMAIL_DOMAIN>". Without this env, Cypht falls
-      # back to HTTP_HOST, which is "webmail.letsclaude.com:8443" behind Caddy
-      # — that colon makes the address invalid and Stalwart silently rejects
-      # MAIL FROM, which Cypht reports as "RCPT command failed".
-      DEFAULT_EMAIL_DOMAIN: letsclaude.com
+      # back to HTTP_HOST, which is "webmail.<domain>:8443" behind Caddy — that
+      # colon makes the address invalid and Stalwart silently rejects MAIL FROM,
+      # which Cypht reports as "RCPT command failed".
+      DEFAULT_EMAIL_DOMAIN: ${DOMAIN}
       SINGLE_SERVER_MODE: "true"
       CYPHT_DEFAULT_SETTING_HM_DEFAULT_PAGE: message_list
       CYPHT_VERSION: dev

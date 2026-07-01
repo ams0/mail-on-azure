@@ -1,0 +1,16 @@
+[Unit]
+Description=Caddy + Cypht webmail stack (docker compose)
+Requires=docker.service stalwart.service
+After=docker.service stalwart.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/mail-stack
+# --build so the custom Caddy image (with the Cloudflare DNS plugin) is built
+# on first start and rebuilt if the Dockerfile changes.
+ExecStart=/usr/bin/docker compose up -d --build
+ExecStop=/usr/bin/docker compose down
+
+[Install]
+WantedBy=multi-user.target

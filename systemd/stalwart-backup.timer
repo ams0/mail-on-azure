@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Stalwart mailbox backup
+
+[Timer]
+# Schedule is rendered from BACKUP_ONCALENDAR in config.env by setup.sh.
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

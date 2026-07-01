@@ -1,0 +1,11 @@
+[Unit]
+Description=Stalwart mailbox backup (tar of /var/lib/stalwart)
+Requires=stalwart.service
+After=stalwart.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/stalwart/backup.env
+ExecStart=/usr/local/sbin/stalwart-backup.sh
+# Backup briefly stops stalwart for a consistent snapshot; give it room.
+TimeoutStartSec=900

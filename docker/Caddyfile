@@ -1,18 +1,15 @@
 {
-	email admin@letsclaude.com
+	email {$ACME_EMAIL}
 	admin off
+	# Solve ACME challenges over DNS-01 via Cloudflare. No inbound port 80
+	# needed — works behind a home connection that blocks/doesn't forward :80.
+	acme_dns cloudflare {$CF_API_TOKEN}
 }
 
-# HTTP/80 is used for ACME http-01 challenges and for redirecting any plain
-# HTTP request to the proper HTTPS URL on port 8443.
-http://webmail.letsclaude.com {
-	redir https://webmail.letsclaude.com:8443{uri} permanent
-}
-
-# Public webmail. Caddy issues + renews its own Let's Encrypt cert via
-# http-01 (Stalwart no longer holds port 80). Cypht listens on the host
-# loopback on 127.0.0.1:8088 (published by the cypht container).
-https://webmail.letsclaude.com:8443 {
+# Public webmail. Caddy issues + renews its Let's Encrypt cert via DNS-01.
+# Cypht listens on the host loopback at 127.0.0.1:8088 (published by the
+# cypht container).
+https://{$WEBMAIL_HOSTNAME}:8443 {
 	reverse_proxy 127.0.0.1:8088 {
 		# Preserve the original Host (with port) so Cypht's CSRF origin check
 		# sees the same host:port in HTTP_HOST as in the browser's Origin/Referer.

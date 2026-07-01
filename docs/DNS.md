@@ -1,16 +1,22 @@
 # DNS reference
 
-All records below are for `letsclaude.com`. The exact values for your deploy
-are printed by `terraform output dns_records` after `terraform apply`.
+All records below are for `letsclaude.com`, hosted at **Cloudflare**. Replace
+`<vm_ip>` with your home/VM public IP.
 
-## A — point the hostname at the VM
+## A — point the hostnames at the VM
 
 ```
-mail.letsclaude.com.   A   <public_ip>
+mail.letsclaude.com.      A   <vm_ip>
+webmail.letsclaude.com.   A   <vm_ip>
 ```
 
-Without this, nothing else works (ACME can't issue the cert, MX has nowhere
-to point, the admin UI is unreachable).
+Without these, nothing else works (MX has nowhere to point, the admin UI and
+webmail are unreachable).
+
+> **Keep these DNS-only (grey cloud), not proxied (orange cloud).** Cloudflare's
+> HTTP proxy doesn't carry SMTP/IMAP and masks the origin IP. TLS still works:
+> certificates are issued via **ACME DNS-01** using your Cloudflare API token, so
+> no inbound port 80 / public HTTP is required.
 
 ## MX — tell the world where mail for letsclaude.com goes
 
@@ -24,14 +30,14 @@ you can omit MX entirely.
 ## SPF — authorise sending sources
 
 ```
-letsclaude.com.   TXT   "v=spf1 include:spf.brevo.com ip4:<public_ip> ~all"
+letsclaude.com.   TXT   "v=spf1 include:spf.brevo.com ip4:<vm_ip> ~all"
 ```
 
 Two senders are authorised:
 
 - `include:spf.brevo.com` — Brevo's outbound relay (covers the smart-host
   path).
-- `ip4:<public_ip>` — your VM, in case Stalwart ever sends directly
+- `ip4:<vm_ip>` — your VM, in case Stalwart ever sends directly
   (recipients on the same host, future use, etc.).
 
 `~all` is "softfail" — receivers may accept-with-flag. Once you're confident
@@ -88,10 +94,9 @@ A safer rollout is `p=none` for a week (reports only, no enforcement) →
 
 ## PTR / reverse DNS — usually not needed
 
-Azure doesn't let you set PTR on a public IP for arbitrary names without a
-support ticket, and you're relaying outbound through Brevo anyway — receivers
-check Brevo's PTR, not yours. Skip this unless/until you stop using a smart
-host.
+You're relaying outbound through Brevo, so receivers check Brevo's PTR, not
+yours. On a home connection you generally can't set PTR for your IP anyway (it's
+controlled by your ISP). Skip this unless/until you stop using a smart host.
 
 ## Verifying
 

@@ -1,0 +1,23 @@
+[Unit]
+Description=Stalwart Mail Server
+Conflicts=postfix.service sendmail.service exim4.service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+LimitNOFILE=65536
+KillMode=process
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=5
+EnvironmentFile=-/etc/stalwart/stalwart.env
+ExecStart=/opt/stalwart/bin/stalwart --config=/etc/stalwart/config.json
+SyslogIdentifier=stalwart
+User=stalwart
+Group=stalwart
+# Bind the privileged mail ports (25/465/587/993/443) as a non-root user.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

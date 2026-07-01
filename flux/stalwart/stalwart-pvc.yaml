@@ -1,0 +1,29 @@
+---
+# All Stalwart state (RocksDB metadata + message blobs) lives here — one volume
+# = every account. Losing it loses all mail. local-path is RWO/node-bound.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stalwart-data
+  namespace: stalwart
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+# Cypht user prefs + attachments (small).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cypht-data
+  namespace: stalwart
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

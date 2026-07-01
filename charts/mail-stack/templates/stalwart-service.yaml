@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.stalwart.serviceName }}
+  labels:
+    {{- include "mail-stack.labels" . | nindent 4 }}
+    {{- include "mail-stack.stalwart.selectorLabels" . | nindent 4 }}
+  {{- with .Values.stalwart.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.stalwart.service.type }}
+  selector:
+    {{- include "mail-stack.stalwart.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: smtp
+      port: {{ .Values.stalwart.ports.smtp }}
+      targetPort: smtp
+    - name: submissions
+      port: {{ .Values.stalwart.ports.submissions }}
+      targetPort: submissions
+    - name: submission
+      port: {{ .Values.stalwart.ports.submission }}
+      targetPort: submission
+    - name: imaps
+      port: {{ .Values.stalwart.ports.imaps }}
+      targetPort: imaps
+    - name: https
+      port: {{ .Values.stalwart.ports.https }}
+      targetPort: https
+    - name: management
+      port: {{ .Values.stalwart.ports.management }}
+      targetPort: management

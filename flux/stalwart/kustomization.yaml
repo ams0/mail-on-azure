@@ -1,0 +1,13 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - stalwart-pvc.yaml
+  - stalwart-gitrepo.yaml
+  - stalwart-helmrelease.yaml
+  - stalwart-gateway.yaml
+  - stalwart-tcproutes.yaml
+  - stalwart-httproute.yaml
+  # The recovery-admin Secret is NOT listed here — create it out-of-band with
+  # SOPS / a sealed secret (see README). Never commit it in plaintext.

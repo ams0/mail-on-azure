@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.stalwart.serviceName }}
+  labels:
+    {{- include "mail-stack.labels" . | nindent 4 }}
+    {{- include "mail-stack.stalwart.selectorLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.stalwart.replicaCount }}
+  # RWO PVC must never be attached to two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "mail-stack.stalwart.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mail-stack.labels" . | nindent 8 }}
+        {{- include "mail-stack.stalwart.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.stalwart.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: stalwart
+          image: "{{ .Values.stalwart.image.repository }}:{{ .Values.stalwart.image.tag }}"
+          imagePullPolicy: {{ .Values.stalwart.image.pullPolicy }}
+          {{- with .Values.stalwart.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: STALWART_HOSTNAME
+              value: {{ .Values.mailHostname | quote }}
+            {{- with .Values.stalwart.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.stalwart.recoveryAdmin.enabled }}
+          envFrom:
+            - secretRef:
+                name: {{ include "mail-stack.recoveryAdmin.secretName" . }}
+          {{- end }}
+          ports:
+            - name: smtp
+              containerPort: {{ .Values.stalwart.ports.smtp }}
+            - name: submissions
+              containerPort: {{ .Values.stalwart.ports.submissions }}
+            - name: submission
+              containerPort: {{ .Values.stalwart.ports.submission }}
+            - name: imaps
+              containerPort: {{ .Values.stalwart.ports.imaps }}
+            - name: https
+              containerPort: {{ .Values.stalwart.ports.https }}
+            - name: management
+              containerPort: {{ .Values.stalwart.ports.management }}
+          {{- if .Values.stalwart.probes.enabled }}
+          livenessProbe:
+            tcpSocket:
+              port: management
+            initialDelaySeconds: {{ .Values.stalwart.probes.initialDelaySeconds }}
+            periodSeconds: {{ .Values.stalwart.probes.periodSeconds }}
+            failureThreshold: {{ .Values.stalwart.probes.failureThreshold }}
+          readinessProbe:
+            tcpSocket:
+              port: management
+            initialDelaySeconds: {{ .Values.stalwart.probes.initialDelaySeconds }}
+            periodSeconds: {{ .Values.stalwart.probes.periodSeconds }}
+            failureThreshold: {{ .Values.stalwart.probes.failureThreshold }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ .Values.stalwart.persistence.mountPath }}
+          {{- with .Values.stalwart.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.stalwart.persistence.existingClaim }}
+      {{- with .Values.stalwart.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.stalwart.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.stalwart.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

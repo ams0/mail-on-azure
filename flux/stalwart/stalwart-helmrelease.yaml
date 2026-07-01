@@ -1,0 +1,45 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: stalwart
+  namespace: flux-system
+  labels:
+    app: stalwart
+spec:
+  interval: 10m
+  timeout: 5m
+  targetNamespace: stalwart
+  chart:
+    spec:
+      chart: ./charts/mail-stack
+      sourceRef:
+        kind: GitRepository
+        name: mail-on-azure
+        namespace: flux-system
+      interval: 5m0s
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # Change these to your domain.
+    domain: letsclaude.com
+    mailHostname: mail.letsclaude.com
+    webmailHostname: webmail.letsclaude.com
+    stalwart:
+      image:
+        tag: "latest"          # pin to a released version tag for reproducibility
+      persistence:
+        existingClaim: stalwart-data
+      recoveryAdmin:
+        enabled: true
+        # Create this Secret out-of-band (SOPS / sealed secret) with key
+        # STALWART_RECOVERY_ADMIN=admin:<password>. See README.
+        existingSecret: stalwart-recovery-admin
+    cypht:
+      enabled: true
+      persistence:
+        existingClaim: cypht-data

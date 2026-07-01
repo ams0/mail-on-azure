@@ -1,0 +1,22 @@
+apiVersion: v2
+name: mail-stack
+description: >-
+  Stalwart Mail Server + Cypht webmail for a single-node homelab, designed to be
+  deployed with Flux and exposed via Gateway API (Istio). Mail state (RocksDB +
+  blobs) lives on one PVC; TLS/ACME (DNS-01 Cloudflare) and the Brevo outbound
+  relay are configured post-install in Stalwart's bootstrap wizard.
+type: application
+version: 0.1.0
+# Tracks the Stalwart container image; pin stalwart.image.tag in values.
+appVersion: "latest"
+keywords:
+  - stalwart
+  - mail
+  - smtp
+  - imap
+  - cypht
+home: https://stalw.art/
+sources:
+  - https://github.com/stalwartlabs/stalwart
+maintainers:
+  - name: mail-on-azure (homelab)

@@ -1,0 +1,125 @@
+# Default values for mail-stack.
+# Routing (Gateway API) and the data PVC live in the Flux app dir
+# (gitops/apps/mail/), mirroring the "actual" reference app — the chart itself
+# only manages workloads, Services, and the recovery-admin Secret.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Used for labels/annotations and by Cypht's From-address synthesis.
+domain: letsclaude.com
+# FQDN clients use for IMAP/SMTP/JMAP (must resolve to the mail LoadBalancer IP).
+mailHostname: mail.letsclaude.com
+# FQDN for the Cypht webmail (routed through the shared HTTP gateway).
+webmailHostname: webmail.letsclaude.com
+
+stalwart:
+  # Stable Service name referenced by the TCPRoutes/HTTPRoute in the app dir.
+  serviceName: stalwart
+  image:
+    repository: stalwartlabs/stalwart
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  # Single-node RocksDB: one pod, and Recreate so the RWO PVC never double-attaches.
+  replicaCount: 1
+
+  persistence:
+    # PVC is created in the Flux app dir (mail-pvc.yaml), like actual-pvc.yaml.
+    existingClaim: mail-data
+    # The Stalwart image bootstraps into this dir and persists config + data +
+    # blobs here, so a single volume captures every account.
+    mountPath: /opt/stalwart
+
+  # Bootstrap recovery admin. STRONGLY prefer an existingSecret (SOPS/sealed)
+  # over the inline password below, which would land in git in plaintext.
+  recoveryAdmin:
+    enabled: true
+    # Secret must contain key STALWART_RECOVERY_ADMIN = "admin:<password>".
+    existingSecret: ""
+    username: admin
+    password: ""
+
+  # Extra env (e.g. STALWART_HOSTNAME) merged into the container.
+  extraEnv: []
+
+  # Container ports. <1024 ports need NET_BIND_SERVICE (see securityContext).
+  ports:
+    smtp: 25
+    submissions: 465
+    submission: 587
+    imaps: 993
+    https: 443
+    management: 8080
+
+  service:
+    type: ClusterIP
+    annotations: {}
+
+  # Left empty by default: the Stalwart image starts as root, chowns its data
+  # dir and drops to a service user internally, so it binds :25/:443 fine and a
+  # restrictive context (drop ALL / runAsNonRoot) would break its entrypoint.
+  # Harden per your cluster's PSA once you've confirmed the image's behavior.
+  securityContext: {}
+  podSecurityContext: {}
+
+  # A plain TCP check on the management port; generous so first-boot bootstrap
+  # (before the wizard) doesn't get killed.
+  probes:
+    enabled: true
+    initialDelaySeconds: 20
+    periodSeconds: 20
+    failureThreshold: 6
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+cypht:
+  enabled: true
+  serviceName: cypht
+  image:
+    repository: cypht/cypht
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    port: 80
+  # Optional hostAliases so the pod resolves mailHostname to the Stalwart
+  # ClusterIP (keeps IMAP/SMTP in-cluster while matching Stalwart's TLS cert).
+  # e.g. [{ ip: "10.43.0.42", hostnames: ["mail.letsclaude.com"] }]
+  hostAliases: []
+  # Cypht authenticates directly against Stalwart IMAP (no separate user DB) and
+  # pre-fills the Brevo-relayed submission server. See the homelab notes for the
+  # "starttls" literal + DEFAULT_EMAIL_DOMAIN gotchas.
+  env:
+    DB_DRIVER: sqlite
+    DB_CONNECTION_TYPE: socket
+    AUTH_TYPE: IMAP
+    IMAP_AUTH_PORT: "993"
+    IMAP_AUTH_TLS: "true"
+    DEFAULT_SMTP_PORT: "587"
+    DEFAULT_SMTP_TLS: "starttls"
+    DEFAULT_SMTP_NAME: Stalwart
+    SINGLE_SERVER_MODE: "true"
+    CYPHT_DEFAULT_SETTING_HM_DEFAULT_PAGE: message_list
+    CYPHT_VERSION: dev
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  persistence:
+    # Cypht user prefs + attachments. Small; optional.
+    enabled: true
+    existingClaim: cypht-data
+    mountPath: /var/lib/hm3

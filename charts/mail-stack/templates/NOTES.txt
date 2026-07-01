@@ -1,0 +1,22 @@
+mail-stack deployed as release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+Stalwart boots in BOOTSTRAP mode — the mail listeners come up only after you
+complete the first-run wizard. Reach it via port-forward:
+
+  kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ .Values.stalwart.serviceName }} 8080:{{ .Values.stalwart.ports.management }}
+  # then open http://localhost:8080/admin   (login: admin / your recovery password)
+
+In the wizard set:
+  - Data store:  RocksDB at {{ .Values.stalwart.persistence.mountPath }}/data
+  - Blob store:  Filesystem at {{ .Values.stalwart.persistence.mountPath }}/blobs
+  - TLS/ACME:    DNS-01 via Cloudflare (for {{ .Values.mailHostname }})
+  - Outbound:    Brevo relay smtp-relay.brevo.com:587 (STARTTLS + PLAIN)
+  - Domain:      add {{ .Values.domain }} and generate a DKIM key
+
+Then point MX/A for {{ .Values.domain }} at the mail Gateway LoadBalancer IP:
+  kubectl -n {{ .Release.Namespace }} get gateway,svc
+
+Webmail (Cypht): {{ if .Values.cypht.enabled }}https://{{ .Values.webmailHostname }}/  (login with the bare local-part, e.g. "admin"){{ else }}disabled{{ end }}
+
+After creating real accounts, remove the STALWART_RECOVERY_ADMIN secret ref and
+restart — it shadows the real admin for IMAP/JMAP until you do.

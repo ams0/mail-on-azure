@@ -1,0 +1,18 @@
+---
+# The mail-stack chart lives in the mail-on-azure repo (not in cloudlab), so Flux
+# sources it from git. This is the analog of actual's HelmRepository, for an
+# in-repo chart. Pin to a tag/commit instead of a branch for real GitOps.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: mail-on-azure
+  namespace: flux-system
+spec:
+  interval: 10m
+  url: https://github.com/ams0/mail-on-azure.git
+  ref:
+    branch: kubernetes
+  ignore: |
+    # only need the chart
+    /*
+    !/charts/

@@ -1,0 +1,68 @@
+{{- if .Values.cypht.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.cypht.serviceName }}
+  labels:
+    {{- include "mail-stack.labels" . | nindent 4 }}
+    {{- include "mail-stack.cypht.selectorLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  {{- if .Values.cypht.persistence.enabled }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "mail-stack.cypht.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mail-stack.labels" . | nindent 8 }}
+        {{- include "mail-stack.cypht.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.cypht.hostAliases }}
+      # Optional: map mailHostname -> the Stalwart ClusterIP so IMAP/SMTP stay
+      # in-cluster while still validating Stalwart's TLS cert.
+      hostAliases:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: cypht
+          image: "{{ .Values.cypht.image.repository }}:{{ .Values.cypht.image.tag }}"
+          imagePullPolicy: {{ .Values.cypht.image.pullPolicy }}
+          env:
+            # Connect to the PUBLIC mail hostname (not the Service name) so
+            # Stalwart's TLS cert (issued for mailHostname) validates. Requires
+            # the pod to resolve+reach mailHostname — via the mail LoadBalancer
+            # IP (LB hairpin) or a hostAliases/CoreDNS mapping to the Stalwart
+            # ClusterIP. See gitops/apps/mail/README.md.
+            - name: IMAP_AUTH_SERVER
+              value: {{ .Values.mailHostname | quote }}
+            - name: DEFAULT_SMTP_SERVER
+              value: {{ .Values.mailHostname | quote }}
+            - name: DEFAULT_EMAIL_DOMAIN
+              value: {{ .Values.domain | quote }}
+            {{- range $k, $v := .Values.cypht.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 80
+          {{- if .Values.cypht.persistence.enabled }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ .Values.cypht.persistence.mountPath }}
+          {{- end }}
+          {{- with .Values.cypht.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if .Values.cypht.persistence.enabled }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.cypht.persistence.existingClaim }}
+      {{- end }}
+{{- end }}

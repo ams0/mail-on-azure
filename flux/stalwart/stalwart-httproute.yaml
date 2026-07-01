@@ -1,0 +1,25 @@
+---
+# Webmail (Cypht) via the SHARED Istio gateway, exactly like the actual app —
+# TLS is terminated there (your existing ACME cert must cover webmailHostname).
+# Stalwart's own admin/JMAP is NOT here; it's served on mail.<domain>:443 via
+# the dedicated stalwart-gateway (TCP passthrough) so it keeps Stalwart's cert.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: webmail
+  namespace: stalwart
+spec:
+  parentRefs:
+    - name: gateway
+      namespace: istio-system
+      sectionName: http   # listener name on the shared Gateway (as in actual)
+  hostnames:
+    - "webmail.letsclaude.com"   # must match webmailHostname in the HelmRelease
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: cypht
+          port: 80

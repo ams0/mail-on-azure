@@ -1,0 +1,52 @@
+---
+# Dedicated L4 gateway for the mail protocols. Unlike the shared HTTP gateway
+# (which handles the webmail HTTPRoute), SMTP/IMAP/submission are raw TCP with
+# TLS terminated by Stalwart itself (its own ACME DNS-01 cert) — so every
+# listener is protocol: TCP passthrough. Istio provisions a LoadBalancer Service
+# named "stalwart-gateway-istio"; point mail.<domain> (and the MX) at its IP.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: stalwart-gateway
+  namespace: stalwart
+spec:
+  gatewayClassName: istio
+  # Pin the LoadBalancer IP (needs LB provider support, e.g. MetalLB). Otherwise
+  # remove and read the assigned IP from the stalwart-gateway-istio Service.
+  # addresses:
+  #   - type: IPAddress
+  #     value: 192.0.2.25
+  listeners:
+    - name: smtp
+      port: 25
+      protocol: TCP
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute
+    - name: submissions
+      port: 465
+      protocol: TCP
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute
+    - name: submission
+      port: 587
+      protocol: TCP
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute
+    - name: imaps
+      port: 993
+      protocol: TCP
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute
+    - name: https
+      # JMAP / admin UI / autoconfig, served on mail.<domain>:443 with Stalwart's
+      # own TLS cert (passthrough). The bootstrap wizard on :8080 is NOT exposed
+      # here — reach it via kubectl port-forward.
+      port: 443
+      protocol: TCP
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute

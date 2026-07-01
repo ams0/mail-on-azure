@@ -1,0 +1,17 @@
+{{- if .Values.cypht.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.cypht.serviceName }}
+  labels:
+    {{- include "mail-stack.labels" . | nindent 4 }}
+    {{- include "mail-stack.cypht.selectorLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mail-stack.cypht.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.cypht.service.port }}
+      targetPort: http
+{{- end }}
